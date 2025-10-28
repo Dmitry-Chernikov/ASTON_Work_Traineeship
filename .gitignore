@@ -1,0 +1,49 @@
+# Директории IDEA
+.idea/
+
+# Директории сборки и временные файлы
+out/
+build/
+target/
+*.jar
+*.war
+*.iml
+
+# Логи и временные файлы
+*.log
+.classpath
+.project
+.settings
+*.swp
+
+# IDEA-специфичные файлы
+*.iml
+.iml
+.idea/
+
+
+
+### Eclipse ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+bin/
+!**/src/main/**/bin/
+!**/src/test/**/bin/
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+
+### VS Code ###
+.vscode/
+
+### Mac OS ###
+.DS_Store
