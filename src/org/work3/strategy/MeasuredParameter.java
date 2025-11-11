@@ -9,36 +9,50 @@ package org.work3.strategy;
  * Class MeasuredParameter
  */
 
+import org.work3.old.SimulationDataMeasurements;
+
 /**
- * Класс MeasuredParameter представляет параметр, значение которого измеряется с использованием
- * стратегии сбора данных. Реализует паттерн "Стратегия", позволяя динамически изменять источник
- * данных (например, RS485, USB, PCI) без изменения логики получения значения.
+ * Класс MeasuredParameter реализует паттерн "Стратегия" и предназначен для выполнения измерений
+ * с использованием различных источников данных. Позволяет динамически изменять способ
+ * получения данных (стратегию) без изменения клиентского кода.
  */
 public class MeasuredParameter {
+
     /**
-     * Стратегия сбора данных, определяющая, как и откуда будет получено значение параметра.
-     * Может быть установлена через метод setStrategyMeasure().
+     * Текущая стратегия сбора данных, определяющая способ получения измеряемого значения.
+     * Может быть изменена во время выполнения программы с помощью метода setStrategyMeasure().
      */
     private DataAcquisition dataAcquisitionStrategy;
 
     /**
-     * Устанавливает стратегию сбора данных для измерения параметра.
+     * Экземпляр симулятора измерений, используемый для генерации тестовых данных.
+     * Создаётся при первом обращении к методу getParameter(), если ещё не инициализирован.
+     */
+    private SimulationDataMeasurements simulationDataMeasurements;
+
+    /**
+     * Устанавливает стратегию сбора данных для выполнения измерений.
+     * Позволяет изменять источник данных во время выполнения программы.
      *
      * @param dataAcquisitionStrategy объект, реализующий интерфейс DataAcquisition,
-     *                                определяющий способ получения данных
+     *                                определяющий конкретный способ получения данных
      */
     public void setStrategyMeasure(DataAcquisition dataAcquisitionStrategy) {
         this.dataAcquisitionStrategy = dataAcquisitionStrategy;
     }
 
     /**
-     * Возвращает значение измеряемого параметра, собранное с использованием текущей стратегии.
-     * Если стратегия не установлена (равна null), вызов приведёт к NullPointerException.
+     * Выполняет измерение с использованием текущей стратегии сбора данных.
+     * При первом вызове инициализирует симулятор измерений с параметрами:
+     * 1 канал, 1 измерение, интервал 10 мс.
      *
-     * @return значение типа Double, полученное от текущей стратегии сбора данных,
-     *         или null, если стратегия вернула null
+     * @return значение типа Double, полученное от текущей стратегии сбора данных;
+     *         может быть null, если стратегия или симулятор вернули null
      */
     public Double getParameter() {
-        return dataAcquisitionStrategy.collectData();
+        if (simulationDataMeasurements == null) {
+            simulationDataMeasurements = new SimulationDataMeasurements(1, 1, 10);
+        }
+        return dataAcquisitionStrategy.collectData(simulationDataMeasurements);
     }
 }

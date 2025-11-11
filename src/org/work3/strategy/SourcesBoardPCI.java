@@ -9,32 +9,35 @@ package org.work3.strategy;
  * Class SourcesBoardPCI
  */
 
-import org.work3.SimulationDataMeasurements;
+import org.work3.adapter.MeasureAdapter;
+import org.work3.old.SimulationDataMeasurements;
 
 /**
- * Класс SourcesBoardPCI реализует интерфейс DataAcquisition и предназначен для имитации сбора данных
- * с измерительной платы, подключённой по шине PCI.
- * Для симуляции измерений используется вспомогательный класс SimulationDataMeasurements.
+ * Класс SourcesBoardPCI реализует интерфейс DataAcquisition и представляет собой стратегию сбора данных
+ * с измерительной платы, подключённой по шине PCI. Использует паттерн "Адаптер" для интеграции
+ * устаревшего API (SimulationDataMeasurements) с современным интерфейсом измерений (ModernMeasure).
  */
 public class SourcesBoardPCI implements DataAcquisition {
 
     /**
-     * Реализация метода collectData() интерфейса DataAcquisition.
-     * Создаёт экземпляр SimulationDataMeasurements с параметрами (1 канал, 1 измерение, интервал 10 мс),
-     * запускает выполнение измерений и возвращает первое (и единственное) значение результата.
+     * Реализация метода collectData интерфейса DataAcquisition.
+     * Использует адаптер (MeasureAdapter) для преобразования результата работы SimulationDataMeasurements
+     * в формат, совместимый с современным интерфейсом измерений.
      *
-     * @return значение типа Double — результат симулированного измерения; может быть null
+     * @param simulationDataMeasurements объект, предоставляющий симулированные данные измерений
+     * @return значение типа Double — результат измерения, полученный через адаптер;
+     *         может быть null, если симулятор вернул null
      */
     @Override
-    public Double collectData() {
-        SimulationDataMeasurements simulationMeasurements = new SimulationDataMeasurements(1, 1, 10);
-        return simulationMeasurements.executeMeasurements().get(0).get(0);
+    public Double collectData(SimulationDataMeasurements simulationDataMeasurements) {
+        return new MeasureAdapter(simulationDataMeasurements).getModernMeasure();
     }
 
     /**
-     * Возвращает строковое представление объекта, указывающее на источник данных.
+     * Возвращает строковое представление объекта, указывающее тип источника данных.
+     * Используется для идентификации источника в логах и отладке.
      *
-     * @return строка "Измерение с платы PCI", описывающая тип канала сбора данных
+     * @return строка "PCI", обозначающая измерительную плату PCI
      */
     @Override
     public String toString() {

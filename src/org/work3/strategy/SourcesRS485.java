@@ -9,32 +9,35 @@ package org.work3.strategy;
  * Class SourcesRS485
  */
 
-import org.work3.SimulationDataMeasurements;
+import org.work3.adapter.MeasureAdapter;
+import org.work3.old.SimulationDataMeasurements;
 
 /**
- * Класс SourcesRS485 реализует интерфейс DataAcquisition и предназначен для имитации сбора данных
- * с устройства или датчика, подключённого по линии связи RS485.
- * Для симуляции измерений используется вспомогательный класс SimulationDataMeasurements.
+ * Класс SourcesRS485 реализует интерфейс DataAcquisition и представляет собой стратегию сбора данных
+ * с устройства, подключённого по последовательной шине RS485. Использует паттерн "Адаптер" для интеграции
+ * устаревшего API (SimulationDataMeasurements) с современным интерфейсом измерений (ModernMeasure).
  */
 public class SourcesRS485 implements DataAcquisition {
 
     /**
-     * Реализация метода collectData() интерфейса DataAcquisition.
-     * Создаёт экземпляр SimulationDataMeasurements с параметрами (1 канал, 1 измерение, интервал 10 мс),
-     * запускает выполнение измерений и возвращает первое (и единственное) значение результата.
+     * Реализация метода collectData интерфейса DataAcquisition.
+     * Использует адаптер (MeasureAdapter) для преобразования результата работы SimulationDataMeasurements
+     * в формат, совместимый с современным интерфейсом измерений.
      *
-     * @return значение типа Double — результат симулированного измерения; может быть null
+     * @param simulationDataMeasurements объект, предоставляющий симулированные данные измерений
+     * @return значение типа Double — результат измерения, полученный через адаптер;
+     *         может быть null, если симулятор вернул null
      */
     @Override
-    public Double collectData() {
-        SimulationDataMeasurements simulationMeasurements = new SimulationDataMeasurements(1, 1, 10);
-        return simulationMeasurements.executeMeasurements().get(0).get(0);
+    public Double collectData(SimulationDataMeasurements simulationDataMeasurements) {
+        return new MeasureAdapter(simulationDataMeasurements).getModernMeasure();
     }
 
     /**
-     * Возвращает строковое представление объекта, указывающее на источник данных.
+     * Возвращает строковое представление объекта, указывающее тип источника данных.
+     * Используется для идентификации источника в логах и отладке.
      *
-     * @return строка "Измерения по линии RS485", описывающая тип канала сбора данных
+     * @return строка "RS485", обозначающая интерфейс подключения устройства
      */
     @Override
     public String toString() {

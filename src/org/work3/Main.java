@@ -9,18 +9,15 @@ package org.work3;
  * Class Work1.MyArrayList
  */
 
+import org.work3.builder.Parameter;
 import org.work3.chain.ConsoleLogger;
 import org.work3.chain.ErrorLogger;
 import org.work3.chain.Logger;
 import org.work3.chain.MeasurementLogger;
-import org.work3.strategy.DataAcquisition;
+import org.work3.decorator.PowerParameterDecorator;
+import org.work3.proxy.ProxyLoading;
 import org.work3.strategy.MeasuredParameter;
-import org.work3.strategy.Parameter;
-import org.work3.strategy.SourcesBoardPCI;
-import org.work3.strategy.SourcesRS485;
-import org.work3.strategy.SourcesUSB;
 
-import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
@@ -28,26 +25,8 @@ import java.util.List;
  * Реализовать паттерны: Стратегия, Цепочка обязанностей, Билдер, Прокси, Декоратор, Адаптер
  */
 
-/**
- * Класс Main является точкой входа в приложение, демонстрирующим использование паттерна "Стратегия"
- * для сбора данных с различных измерительных устройств через единый интерфейс.
- * Программа создаёт параметры, связывает их с источниками данных, производит измерения
- * и выводит результаты в консоль.
- */
 public class Main {
 
-    /**
-     * Основной метод программы, выполняющий следующие действия:
-     * 1. Создаёт список параметров, каждый из которых привязан к определённому источнику данных
-     *    (RS485, USB, PCI).
-     * 2. Для каждого параметра устанавливает соответствующую стратегию сбора данных
-     *    в объекте MeasuredParameter.
-     * 3. Выполняет измерение значения с помощью текущей стратегии и сохраняет результат
-     *    в объекте Parameter.
-     * 4. Форматирует и выводит информацию обо всех измеренных параметрах в консоль.
-     *
-     * @param args массив аргументов командной строки (не используется)
-     */
     public static void main(String[] args) {
         Logger dataLogger = new MeasurementLogger(Logger.DATA); // Создание первого логгера с уровнем DATA
         Logger infoLogger = new ConsoleLogger(Logger.INFO); // Создание второго логгера с уровнем INFO
@@ -55,18 +34,8 @@ public class Main {
         dataLogger.setNextLogger(infoLogger); // Установка следующего логгера после dataLogger, чтобы он обрабатывал сообщения с уровнем INFO
         infoLogger.setNextLogger(errorLogger); // Установка следующего логгера после infoLogger, чтобы он обрабатывал сообщения с уровнем ERROR
 
-        // Создание списка для хранения измеряемых параметров
-        List<Parameter> parameters = new ArrayList();
-
-        // Создание экземпляров источников данных для разных интерфейсов подключения
-        DataAcquisition sourcesRS485 = new SourcesRS485();
-        DataAcquisition sourcesUSB = new SourcesUSB();
-        DataAcquisition sourcesBoardPCI = new SourcesBoardPCI();
-
-        // Добавление параметров с привязкой к конкретному источнику и указанием единицы измерения
-        parameters.add(new Parameter("T203/1", sourcesRS485, "°C"));
-        parameters.add(new Parameter("F506/1", sourcesUSB, "м3/ч"));
-        parameters.add(new Parameter("P104/1", sourcesBoardPCI, "МПа"));
+        // Загрузка параметров из файла
+        List<Parameter> parameters = new ProxyLoading("ConfigParameters.csv").getConfigParams();
 
         // Создание объекта для выполнения измерений с поддержкой смены стратегии
         MeasuredParameter measuredParameter = new MeasuredParameter();
@@ -90,6 +59,25 @@ public class Main {
             dataLogger.logMessage(Logger.ERROR, "Ошибка измерения параметра: " + parameter.getNameParameter() + "\n");
         }finally{
             dataLogger.logMessage(Logger.INFO, "Измерение параметра: " + parameter.getNameParameter() + "\n");
+        }
+
+        // Поиск нужных параметров по имени
+        Parameter tempIn = parameters.stream()
+                .filter(p -> p.getNameParameter().contains("T101/1"))
+                .findFirst().orElse(null);
+
+        Parameter tempOut = parameters.stream()
+                .filter(p -> p.getNameParameter().contains("T203/1"))
+                .findFirst().orElse(null);
+
+        Parameter flow = parameters.stream()
+                .filter(p -> p.getNameParameter().contains("F506/1"))
+                .findFirst().orElse(null);
+
+        // Создаём декоратор — добавляем "сверхспособность" вычислять мощность
+        if (tempIn != null && tempOut != null && flow != null) {
+            PowerParameterDecorator powerParam = new PowerParameterDecorator("Тепловая мощность W1", tempIn, tempOut, flow);
+            parameters.add(powerParam); // Добавляем в список для вывода
         }
 
         // Создание строки для форматированного вывода результатов измерений
